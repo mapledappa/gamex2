@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Retro Bubble Shooter Jet</title>
+  <style>
+    body {
+      margin: 0;
+      background: black;
+      color: cyan;
+      font-family: monospace;
+      text-align: center;
+    }
+    canvas {
+      display: block;
+      margin: 20px auto;
+      background: #111;
+      border: 2px solid cyan;
+    }
+    #score {
+      font-size: 20px;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <h1>🕹 Retro Bubble Shooter (Jet Edition)</h1>
+  <canvas id="gameCanvas" width="400" height="500"></canvas>
+  <div id="score">Score: 0</div>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const player = {
+      x: canvas.width / 2,
+      y: canvas.height - 40,
+      width: 40,
+      height: 40,
+      speed: 5
+    };
+
+    let bullets = [];
+    let bubbles = [];
+    let score = 0;
+    let gameOver = false;
+
+    function drawJet() {
+      ctx.fillStyle = "cyan";
+      ctx.beginPath();
+      // Nose
+      ctx.moveTo(player.x, player.y);
+      // Left wing
+      ctx.lineTo(player.x - player.width / 2, player.y + player.height);
+      // Right wing
+      ctx.lineTo(player.x + player.width / 2, player.y + player.height);
+      ctx.closePath();
+      ctx.fill();
+
+      // Cockpit highlight
+      ctx.fillStyle = "blue";
+      ctx.beginPath();
+      ctx.arc(player.x, player.y + player.height * 0.6, 6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawBullets() {
+      ctx.fillStyle = "yellow";
+      bullets.forEach(b => {
+        ctx.fillRect(b.x, b.y, b.width, b.height);
+      });
+    }
+
+    function drawBubbles() {
+      ctx.strokeStyle = "magenta";
+      ctx.lineWidth = 2;
+      bubbles.forEach(b => {
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+    }
+
+    function updateBullets() {
+      bullets.forEach(b => b.y -= b.speed);
+      bullets = bullets.filter(b => b.y > 0);
+    }
+
+    function updateBubbles() {
+      bubbles.forEach(b => b.y += b.speed);
+      bubbles = bubbles.filter(b => b.y < canvas.height + b.radius);
+    }
+
+    function spawnBubble() {
+      const radius = 15;
+      const x = Math.random() * (canvas.width - radius * 2) + radius;
+      bubbles.push({ x, y: -radius, radius, speed: 2 });
+    }
+
+    function detectCollisions() {
+      // Bullet vs bubble
+      for (let i = bullets.length - 1; i >= 0; i--) {
+        for (let j = bubbles.length - 1; j >= 0; j--) {
+          const bullet = bullets[i];
+          const bubble = bubbles[j];
+          const dx = bullet.x - bubble.x;
+          const dy = bullet.y - bubble.y;
+          const distance = Math.sqrt(dx * dx + dy * dy);
+
+          if (distance < bubble.radius) {
+            bullets.splice(i, 1);
+            bubbles.splice(j, 1);
+            score += 10;
+            break;
+          }
+        }
+      }
+
+      // Bubble vs jet
+      bubbles.forEach(bubble => {
+        if (
+          player.x - player.width / 2 < bubble.x + bubble.radius &&
+          player.x + player.width / 2 > bubble.x - bubble.radius &&
+          player.y < bubble.y + bubble.radius &&
+          player.y + player.height > bubble.y - bubble.radius
+        ) {
+          gameOver = true;
+        }
+      });
+    }
+
+    function drawScore() {
+      document.getElementById("score").innerText = "Score: " + score;
+    }
+
+    function gameLoop() {
+      if (gameOver) {
+        ctx.fillStyle = "white";
+        ctx.font = "30px monospace";
+        ctx.fillText("GAME OVER", 100, 250);
+        return;
+      }
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      drawJet();
+      drawBullets();
+      drawBubbles();
+      updateBullets();
+      updateBubbles();
+      detectCollisions();
+      drawScore();
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    // Controls
+    document.addEventListener("keydown", e => {
+      if (e.key === "ArrowLeft" && player.x - player.width / 2 > 0) {
+        player.x -= player.speed;
+      }
+      if (e.key === "ArrowRight" && player.x + player.width / 2 < canvas.width) {
+        player.x += player.speed;
+      }
+      if (e.key === " " || e.key === "ArrowUp") {
+        bullets.push({
+          x: player.x - 2,
+          y: player.y,
+          width: 4,
+          height: 10,
+          speed: 7
+        });
+      }
+    });
+
+    setInterval(spawnBubble, 1500);
+    gameLoop();
+  </script>
+</body>
+</html>
